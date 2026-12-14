@@ -11,17 +11,17 @@
     <select id="selectByConditionTenant" parameterType="com.jsh.erp.datasource.entities.TenantExample" resultMap="ResultMapEx">
         select t.*,
         (select r.id from jsh_user_business ub
-        left join jsh_role r on ub.value=concat("[",r.id,"]") and ifnull(r.delete_flag,'0') !='1'
-        where ub.type='UserRole' and ub.key_id=t.tenant_id limit 0,1) roleId,
+        left join jsh_role r on ub.value=concat("[",r.id,"]") and coalesce(r.delete_flag,'0') !='1'
+        where ub.type='UserRole' and ub.key_id = cast(t.tenant_id as varchar) limit 1) roleId,
         (select r.name from jsh_user_business ub
-        left join jsh_role r on ub.value=concat("[",r.id,"]") and ifnull(r.delete_flag,'0') !='1'
-        where ub.type='UserRole' and ub.key_id=t.tenant_id limit 0,1) roleName,
-        (select count(jsh_user.id) from jsh_user where jsh_user.status='0' and jsh_user.delete_flag=0 and jsh_user.tenant_id=t.tenant_id) userCount
+        left join jsh_role r on ub.value=concat("[",r.id,"]") and coalesce(r.delete_flag,'0') !='1'
+        where ub.type='UserRole' and ub.key_id = cast(t.tenant_id as varchar) limit 1) roleName,
+        (select count(jsh_user.id) from jsh_user where jsh_user.status='0' and jsh_user.delete_flag = '0' and jsh_user.tenant_id=t.tenant_id) userCount
         from jsh_tenant t
         where 1=1
         <if test="loginName != null">
             <bind name="bindLoginName" value="'%'+loginName+'%'"/>
-            and t.login_name like #{bindLoginName}
+            and t.login_name ILIKE #{bindLoginName}
         </if>
         <if test="type != null and type != ''">
             and t.type = #{type}
@@ -31,9 +31,9 @@
         </if>
         <if test="remark != null">
             <bind name="bindRemark" value="'%'+remark+'%'"/>
-            and t.remark like #{bindRemark}
+            and t.remark ILIKE #{bindRemark}
         </if>
-        and ifnull(t.delete_flag,'0') !='1'
+        and coalesce(t.delete_flag,'0') !='1'
         order by t.id desc
     </select>
 

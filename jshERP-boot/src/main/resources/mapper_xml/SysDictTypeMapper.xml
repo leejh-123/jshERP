@@ -23,46 +23,46 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<select id="selectDictTypeList" parameterType="com.jsh.erp.datasource.entities.SysDictType" resultMap="SysDictTypeResult">
 	    <include refid="selectDictTypeVo"/>
 		<where>
-			and ifnull(delete_flag,'0') !='1'
+			and coalesce(delete_flag,'0') !='1'
 		    <if test="dictName != null and dictName != ''">
-				AND dict_name like concat('%', #{dictName}, '%')
+				AND dict_name ILIKE concat('%', #{dictName}, '%')
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
 			</if>
 			<if test="dictType != null and dictType != ''">
-				AND dict_type like concat('%', #{dictType}, '%')
+				AND dict_type ILIKE concat('%', #{dictType}, '%')
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''"><!-- 开始时间检索 -->
-				and date_format(create_time,'%y%m%d') &gt;= date_format(#{params.beginTime},'%y%m%d')
+				and to_char(create_time, 'YYMMDD') &gt;= to_char(cast(#{params.beginTime} as timestamp), 'YYMMDD')
 			</if>
 			<if test="params.endTime != null and params.endTime != ''"><!-- 结束时间检索 -->
-				and date_format(create_time,'%y%m%d') &lt;= date_format(#{params.endTime},'%y%m%d')
+				and to_char(create_time, 'YYMMDD') &lt;= to_char(cast(#{params.endTime} as timestamp), 'YYMMDD')
 			</if>
 	    </where>
 	</select>
 
 	<select id="selectDictTypeAll" resultMap="SysDictTypeResult">
 		<include refid="selectDictTypeVo"/>
-		where ifnull(delete_flag,'0') !='1'
+		where coalesce(delete_flag,'0') !='1'
 	</select>
 
 	<select id="selectDictTypeById" parameterType="Long" resultMap="SysDictTypeResult">
 		<include refid="selectDictTypeVo"/>
 		where dict_id = #{dictId}
-		and ifnull(delete_flag,'0') !='1'
+		and coalesce(delete_flag,'0') !='1'
 	</select>
 
 	<select id="selectDictTypeByType" parameterType="String" resultMap="SysDictTypeResult">
 		<include refid="selectDictTypeVo"/>
 		where dict_type = #{dictType}
-		and ifnull(delete_flag,'0') !='1'
+		and coalesce(delete_flag,'0') !='1'
 	</select>
 
 	<select id="checkDictTypeUnique" parameterType="String" resultMap="SysDictTypeResult">
 		<include refid="selectDictTypeVo"/>
 		where dict_type = #{dictType}
-		and ifnull(delete_flag,'0') !='1'
+		and coalesce(delete_flag,'0') !='1'
 		limit 1
 	</select>
 
@@ -85,7 +85,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="status != null">status = #{status},</if>
  			<if test="remark != null">remark = #{remark},</if>
  			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
- 			update_time = sysdate()
+ 			update_time = now()
  		</set>
  		where dict_id = #{dictId}
 	</update>
@@ -104,7 +104,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="status != null">#{status},</if>
  			<if test="remark != null and remark != ''">#{remark},</if>
  			<if test="createBy != null and createBy != ''">#{createBy},</if>
- 			sysdate()
+ 			now()
  		)
 	</insert>
 
@@ -122,7 +122,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<select id="getDictTypeListByIds" resultType="com.jsh.erp.datasource.entities.SysDictType">
 		select dict_id, dict_name, dict_type, status, create_by, create_time, remark
 		from jsh_sys_dict_type
-		where ifnull(delete_flag,'0') !='1'
+		where coalesce(delete_flag,'0') !='1'
 		and dict_id in (
 		<foreach collection="idList" item="id" separator=",">
 			#{id}

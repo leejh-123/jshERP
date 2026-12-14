@@ -133,18 +133,18 @@
         where 1=1
         <if test="name != null">
             <bind name="bindName" value="'%'+name+'%'"/>
-            and name like #{bindName}
+            and name ILIKE #{bindName}
         </if>
         <if test="type != null">
             and type = #{type}
         </if>
         <if test="remark != null">
             <bind name="bindRemark" value="'%'+remark+'%'"/>
-            and remark like #{bindRemark}
+            and remark ILIKE #{bindRemark}
         </if>
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
         <if test="offset != null and rows != null">
-            limit #{offset},#{rows}
+            limit #{rows} offset #{offset}
         </if>
     </select>
 
@@ -155,39 +155,39 @@
         WHERE 1=1
         <if test="name != null">
             <bind name="bindName" value="'%'+name+'%'"/>
-            and name like #{bindName}
+            and name ILIKE #{bindName}
         </if>
         <if test="type != null">
             and type = #{type}
         </if>
         <if test="remark != null">
             <bind name="bindRemark" value="'%'+remark+'%'"/>
-            and remark like #{bindRemark}
+            and remark ILIKE #{bindRemark}
         </if>
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
     </select>
 
     <select id="findDetailByDepotIdsAndMaterialIdList" parameterType="com.jsh.erp.datasource.entities.DepotItemExample" resultMap="DetailByTypeAndMIdResultMap">
         select tb.number, tb.bar_code, tb.material_name, tb.type, tb.sub_type, tb.b_num, tb.unit_price,
-        ifnull(tb.b_num*tb.unit_price,0) as all_price, tb.material_unit, tb.depotName, tb.oTime from
+        coalesce(tb.b_num*tb.unit_price,0) as all_price, tb.material_unit, tb.depotName, tb.oTime from
         (select dh.number,me.bar_code,m.name material_name,dh.type,dh.sub_type,
         case
-            when type='入库' then ifnull(di.basic_number,0)
-            when type='出库' then 0-ifnull(di.basic_number,0)
-            when dh.sub_type='组装单' and di.material_type='组合件' then ifnull(di.basic_number,0)
-            when dh.sub_type='组装单' and di.material_type='普通子件' then 0-ifnull(di.basic_number,0)
-            when dh.sub_type='拆卸单' and di.material_type='普通子件' then ifnull(di.basic_number,0)
-            when dh.sub_type='拆卸单' and di.material_type='组合件' then 0-ifnull(di.basic_number,0)
-            when dh.sub_type='盘点复盘' then ifnull(di.basic_number,0)
+            when type='入库' then coalesce(di.basic_number,0)
+            when type='出库' then 0-coalesce(di.basic_number,0)
+            when dh.sub_type='组装单' and di.material_type='组合件' then coalesce(di.basic_number,0)
+            when dh.sub_type='组装单' and di.material_type='普通子件' then 0-coalesce(di.basic_number,0)
+            when dh.sub_type='拆卸单' and di.material_type='普通子件' then coalesce(di.basic_number,0)
+            when dh.sub_type='拆卸单' and di.material_type='组合件' then 0-coalesce(di.basic_number,0)
+            when dh.sub_type='盘点复盘' then coalesce(di.basic_number,0)
             else 0
         end
         as b_num, di.unit_price, di.material_unit,
-        (select name from jsh_depot d where d.id=di.depot_id and ifnull(d.delete_flag,'0') !='1') as depotName,
-        date_format(dh.oper_time,'%Y-%m-%d %H:%i:%S') as oTime
+        (select name from jsh_depot d where d.id=di.depot_id and coalesce(d.delete_flag,'0') !='1') as depotName,
+        to_char(dh.oper_time, 'YYYY-MM-DD HH24:MI:SS') as oTime
         from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
-        left join jsh_material m on di.material_id=m.id and ifnull(m.delete_flag,'0') !='1'
-        left join jsh_material_extend me on me.id=di.material_extend_id and ifnull(me.delete_Flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
+        left join jsh_material m on di.material_id=m.id and coalesce(m.delete_flag,'0') !='1'
+        left join jsh_material_extend me on me.id=di.material_extend_id and coalesce(me.delete_Flag,'0') !='1'
         where (dh.type!='其它'
         or (dh.type='其它' and dh.sub_type='组装单')
         or (dh.type='其它' and dh.sub_type='拆卸单')
@@ -211,7 +211,7 @@
         </if>
         <if test="number != null and number !=''">
             <bind name="bindNumber" value="'%'+number+'%'"/>
-            and dh.number like #{bindNumber}
+            and dh.number ILIKE #{bindNumber}
         </if>
         <if test="beginTime != null and beginTime !=''">
             and dh.oper_time >= #{beginTime}
@@ -220,17 +220,17 @@
             and dh.oper_time &lt;= #{endTime}
         </if>
         and di.material_id = #{mId}
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         union all
         --单独构造记录：调拨入库
         select dh.number,me.bar_code,m.name material_name,dh.type,dh.sub_type,
-        ifnull(di.basic_number,0) as b_num, di.unit_price, di.material_unit,
-        (select concat(name,'[调入]') from jsh_depot d where d.id=di.another_depot_id and ifnull(d.delete_flag,'0') !='1') as depotName,
-        date_format(dh.oper_time,'%Y-%m-%d %H:%i:%S') as oTime
+        coalesce(di.basic_number,0) as b_num, di.unit_price, di.material_unit,
+        (select concat(name,'[调入]') from jsh_depot d where d.id=di.another_depot_id and coalesce(d.delete_flag,'0') !='1') as depotName,
+        to_char(dh.oper_time, 'YYYY-MM-DD HH24:MI:SS') as oTime
         from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
-        left join jsh_material m on di.material_id=m.id and ifnull(m.delete_flag,'0') !='1'
-        left join jsh_material_extend me on me.id=di.material_extend_id and ifnull(me.delete_Flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
+        left join jsh_material m on di.material_id=m.id and coalesce(m.delete_flag,'0') !='1'
+        left join jsh_material_extend me on me.id=di.material_extend_id and coalesce(me.delete_Flag,'0') !='1'
         where dh.type='出库' and dh.sub_type='调拨'
         <if test="depotIdArray != null and depotIdArray.length>0">
             and di.another_depot_id in (
@@ -248,7 +248,7 @@
         </if>
         <if test="number != null and number !=''">
             <bind name="bindNumber" value="'%'+number+'%'"/>
-            and dh.number like #{bindNumber}
+            and dh.number ILIKE #{bindNumber}
         </if>
         <if test="beginTime != null and beginTime !=''">
             and dh.oper_time >= #{beginTime}
@@ -257,17 +257,17 @@
             and dh.oper_time &lt;= #{endTime}
         </if>
         and di.material_id = #{mId}
-        and ifnull(dh.delete_flag,'0') !='1') tb
+        and coalesce(dh.delete_flag,'0') !='1') tb
         order by tb.oTime desc
         <if test="offset != null and rows != null">
-            limit #{offset},#{rows}
+            limit #{rows} offset #{offset}
         </if>
     </select>
 
     <select id="findDetailByDepotIdsAndMaterialIdCount" resultType="java.lang.Long">
         select count(tb.number) from
         (select dh.number from jsh_depot_head dh
-        left JOIN jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left JOIN jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where (dh.type!='其它'
         or (dh.type='其它' and dh.sub_type='组装单')
         or (dh.type='其它' and dh.sub_type='拆卸单')
@@ -291,7 +291,7 @@
         </if>
         <if test="number != null and number !=''">
             <bind name="bindNumber" value="'%'+number+'%'"/>
-            and dh.number like #{bindNumber}
+            and dh.number ILIKE #{bindNumber}
         </if>
         <if test="beginTime != null and beginTime !=''">
             and dh.oper_time >= #{beginTime}
@@ -300,11 +300,11 @@
             and dh.oper_time &lt;= #{endTime}
         </if>
         and di.material_id =#{mId}
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         union all
         --单独构造记录：调拨入库
         select dh.number from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where dh.type='出库' and dh.sub_type='调拨'
         <if test="depotIdArray != null and depotIdArray.length>0">
             and di.another_depot_id in (
@@ -322,7 +322,7 @@
         </if>
         <if test="number != null and number !=''">
             <bind name="bindNumber" value="'%'+number+'%'"/>
-            and dh.number like #{bindNumber}
+            and dh.number ILIKE #{bindNumber}
         </if>
         <if test="beginTime != null and beginTime !=''">
             and dh.oper_time >= #{beginTime}
@@ -331,7 +331,7 @@
             and dh.oper_time &lt;= #{endTime}
         </if>
         and di.material_id = #{mId}
-        and ifnull(dh.delete_flag,'0') !='1') tb
+        and coalesce(dh.delete_flag,'0') !='1') tb
     </select>
 
     <select id="getDetailList" parameterType="com.jsh.erp.datasource.entities.DepotItemExample" resultMap="ResultWithInfoExMap">
@@ -339,12 +339,12 @@
         m.other_field1 MOtherField1,m.other_field2 MOtherField2,m.other_field3 MOtherField3,m.enable_serial_number, m.enable_batch_number,
         m.brand, dp1.name DepotName,dp2.name AnotherDepotName, me.bar_code barCode, me.purchase_decimal
         from jsh_depot_item di
-        left join jsh_material m on di.material_id=m.id  and ifnull(m.delete_flag,'0') !='1'
-        left join jsh_material_extend me on me.id=di.material_extend_id  and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_depot dp1 on di.depot_id=dp1.id and ifnull(dp1.delete_Flag,'0') !='1'
-        left join jsh_depot dp2 on di.another_depot_id=dp2.id and ifnull(dp2.delete_Flag,'0') !='1'
+        left join jsh_material m on di.material_id=m.id  and coalesce(m.delete_flag,'0') !='1'
+        left join jsh_material_extend me on me.id=di.material_extend_id  and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_depot dp1 on di.depot_id=dp1.id and coalesce(dp1.delete_Flag,'0') !='1'
+        left join jsh_depot dp2 on di.another_depot_id=dp2.id and coalesce(dp2.delete_Flag,'0') !='1'
         where di.header_id = #{headerId}
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
         order by di.id asc
     </select>
 
@@ -353,11 +353,11 @@
         m.other_field1 MOtherField1,m.other_field2 MOtherField2,m.other_field3 MOtherField3,m.enable_serial_number, m.enable_batch_number,
         m.brand, dp1.name DepotName,dp2.name AnotherDepotName, me.bar_code barCode, me.purchase_decimal
         from jsh_depot_item di
-        left join jsh_material m on di.material_id=m.id  and ifnull(m.delete_flag,'0') !='1'
-        left join jsh_material_extend me on me.id=di.material_extend_id  and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_depot dp1 on di.depot_id=dp1.id and ifnull(dp1.delete_Flag,'0') !='1'
-        left join jsh_depot dp2 on di.another_depot_id=dp2.id and ifnull(dp2.delete_Flag,'0') !='1'
-        where ifnull(di.delete_flag,'0') !='1'
+        left join jsh_material m on di.material_id=m.id  and coalesce(m.delete_flag,'0') !='1'
+        left join jsh_material_extend me on me.id=di.material_extend_id  and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_depot dp1 on di.depot_id=dp1.id and coalesce(dp1.delete_Flag,'0') !='1'
+        left join jsh_depot dp2 on di.another_depot_id=dp2.id and coalesce(dp2.delete_Flag,'0') !='1'
+        where coalesce(di.delete_flag,'0') !='1'
         and di.header_id in
         <foreach collection="idList" item="item" index="index" separator="," open="(" close=")">
             #{item}
@@ -369,19 +369,19 @@
         select m.id MId, me.bar_code, m.name MName, m.mfrs MMfrs, m.model MModel, m.standard MStandard, m.brand,
         m.other_field1 MOtherField1,m.other_field2 MOtherField2,m.other_field3 MOtherField3, m.img_name,
         concat_ws('', m.unit, u.basic_unit) MaterialUnit, m.color MColor, m.unit_id, u.name unit_name,
-        ifnull(me.purchase_decimal,0) purchase_decimal, ifnull(mcs.current_unit_price,0) currentUnitPrice
+        coalesce(me.purchase_decimal,0) purchase_decimal, coalesce(mcs.current_unit_price,0) currentUnitPrice
         from jsh_material m
-        left join jsh_material_extend me on me.material_id=m.id and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_material_current_stock mcs on m.id = mcs.material_id and ifnull(mcs.delete_flag,'0') !='1'
-        left join jsh_depot_item di on di.material_id=m.id and ifnull(di.delete_Flag,'0') !='1'
-        left join jsh_depot_head dh on di.header_id=dh.id and ifnull(dh.delete_flag,'0') !='1'
-        left join jsh_unit u on m.unit_id=u.id and ifnull(u.delete_Flag,'0') !='1'
-        where 1=1 and me.default_flag=1 and m.enabled=1
+        left join jsh_material_extend me on me.material_id=m.id and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_material_current_stock mcs on m.id = mcs.material_id and coalesce(mcs.delete_flag,'0') !='1'
+        left join jsh_depot_item di on di.material_id=m.id and coalesce(di.delete_Flag,'0') !='1'
+        left join jsh_depot_head dh on di.header_id=dh.id and coalesce(dh.delete_flag,'0') !='1'
+        left join jsh_unit u on m.unit_id=u.id and coalesce(u.delete_Flag,'0') !='1'
+        where 1=1 and me.default_flag = '1' and m.enabled = TRUE
         <if test="materialParam != null and materialParam !=''">
             <bind name="bindKey" value="'%'+materialParam+'%'"/>
-            and (me.bar_code like #{bindKey} or m.name like #{bindKey} or m.mnemonic like #{bindKey} or m.standard like #{bindKey} or m.model like #{bindKey}
-            or m.color like #{bindKey} or m.mfrs like #{bindKey} or m.brand like #{bindKey} or m.other_field1 like #{bindKey}
-            or m.other_field2 like #{bindKey} or m.other_field3 like #{bindKey})
+            and (me.bar_code ILIKE #{bindKey} or m.name ILIKE #{bindKey} or m.mnemonic ILIKE #{bindKey} or m.standard ILIKE #{bindKey} or m.model ILIKE #{bindKey}
+            or m.color ILIKE #{bindKey} or m.mfrs ILIKE #{bindKey} or m.brand ILIKE #{bindKey} or m.other_field1 ILIKE #{bindKey}
+            or m.other_field2 ILIKE #{bindKey} or m.other_field3 ILIKE #{bindKey})
         </if>
         <if test="categoryIdList.size()>0">
             and m.category_id in
@@ -392,28 +392,28 @@
         <if test="endTime != null">
             and dh.oper_time &lt;= #{endTime}
         </if>
-        and ifnull(m.delete_flag,'0') !='1'
+        and coalesce(m.delete_flag,'0') !='1'
         group by m.id, me.bar_code, m.name, m.mfrs, m.model, m.standard, m.brand,
         m.other_field1,m.other_field2,m.other_field3, m.img_name ,m.unit, u.basic_unit, m.color, m.unit_id, u.name,
         me.purchase_decimal, mcs.current_unit_price
         order by m.id desc
         <if test="offset != null and rows != null">
-            limit #{offset},#{rows}
+            limit #{rows} offset #{offset}
         </if>
     </select>
 
     <select id="getInOutStockCount" resultType="java.lang.Integer">
         select count(1) from (select m.id
         from jsh_material m
-        left join jsh_material_extend me on me.material_id=m.id and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_depot_item di on di.material_id=m.id and ifnull(di.delete_Flag,'0') !='1'
-        left join jsh_depot_head dh on di.header_id=dh.id and ifnull(dh.delete_flag,'0') !='1'
-        where 1=1 and me.default_flag=1 and m.enabled=1
+        left join jsh_material_extend me on me.material_id=m.id and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_depot_item di on di.material_id=m.id and coalesce(di.delete_Flag,'0') !='1'
+        left join jsh_depot_head dh on di.header_id=dh.id and coalesce(dh.delete_flag,'0') !='1'
+        where 1=1 and me.default_flag = '1' and m.enabled = TRUE
         <if test="materialParam != null and materialParam !=''">
             <bind name="bindKey" value="'%'+materialParam+'%'"/>
-            and (me.bar_code like #{bindKey} or m.name like #{bindKey} or m.mnemonic like #{bindKey} or m.standard like #{bindKey} or m.model like #{bindKey}
-            or m.color like #{bindKey} or m.mfrs like #{bindKey} or m.brand like #{bindKey} or m.other_field1 like #{bindKey}
-            or m.other_field2 like #{bindKey} or m.other_field3 like #{bindKey})
+            and (me.bar_code ILIKE #{bindKey} or m.name ILIKE #{bindKey} or m.mnemonic ILIKE #{bindKey} or m.standard ILIKE #{bindKey} or m.model ILIKE #{bindKey}
+            or m.color ILIKE #{bindKey} or m.mfrs ILIKE #{bindKey} or m.brand ILIKE #{bindKey} or m.other_field1 ILIKE #{bindKey}
+            or m.other_field2 ILIKE #{bindKey} or m.other_field3 ILIKE #{bindKey})
         </if>
         <if test="categoryIdList.size()>0">
             and m.category_id in
@@ -424,7 +424,7 @@
         <if test="endTime != null">
             and dh.oper_time &lt;= #{endTime}
         </if>
-        and ifnull(m.delete_flag,'0') !='1'
+        and coalesce(m.delete_flag,'0') !='1'
         group by m.id) cc
     </select>
 
@@ -433,10 +433,10 @@
         m.other_field1 MOtherField1,m.other_field2 MOtherField2,m.other_field3 MOtherField3,
         concat_ws('', m.unit, u.basic_unit) MaterialUnit, m.color MColor, m.brand, u.name unit_name
         from jsh_material m
-        left join jsh_depot_item di on di.material_id=m.id  and ifnull(di.delete_Flag,'0') !='1'
-        left join jsh_material_extend me on me.id=di.material_extend_id  and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_depot_head dh on di.header_id=dh.id  and ifnull(dh.delete_flag,'0') !='1'
-        left join jsh_unit u on m.unit_id=u.id and ifnull(u.delete_Flag,'0') !='1'
+        left join jsh_depot_item di on di.material_id=m.id  and coalesce(di.delete_Flag,'0') !='1'
+        left join jsh_material_extend me on me.id=di.material_extend_id  and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_depot_head dh on di.header_id=dh.id  and coalesce(dh.delete_flag,'0') !='1'
+        left join jsh_unit u on m.unit_id=u.id and coalesce(u.delete_Flag,'0') !='1'
         where 1=1
         <if test="categoryList.size()>0">
             and m.category_id in
@@ -446,9 +446,9 @@
         </if>
         <if test="materialParam != null and materialParam !=''">
             <bind name="bindKey" value="'%'+materialParam+'%'"/>
-            and (me.bar_code like #{bindKey} or m.name like #{bindKey} or m.mnemonic like #{bindKey} or m.standard like #{bindKey} or m.model like #{bindKey}
-            or m.color like #{bindKey} or m.mfrs like #{bindKey} or m.brand like #{bindKey} or m.other_field1 like #{bindKey}
-            or m.other_field2 like #{bindKey} or m.other_field3 like #{bindKey})
+            and (me.bar_code ILIKE #{bindKey} or m.name ILIKE #{bindKey} or m.mnemonic ILIKE #{bindKey} or m.standard ILIKE #{bindKey} or m.model ILIKE #{bindKey}
+            or m.color ILIKE #{bindKey} or m.mfrs ILIKE #{bindKey} or m.brand ILIKE #{bindKey} or m.other_field1 ILIKE #{bindKey}
+            or m.other_field2 ILIKE #{bindKey} or m.other_field3 ILIKE #{bindKey})
         </if>
         <if test="billType =='buy'">
             and (dh.sub_type = '采购' or dh.sub_type = '采购退货')
@@ -491,21 +491,21 @@
         <if test="forceFlag">
             and (dh.status = '1' or dh.status = '2' or dh.status = '3')
         </if>
-        and ifnull(m.delete_flag,'0') !='1'
+        and coalesce(m.delete_flag,'0') !='1'
         group by m.id, di.material_extend_id, me.bar_code, m.name, m.mfrs, m.model, m.standard,
         m.other_field1,m.other_field2,m.other_field3, m.unit, u.basic_unit, m.color, m.brand, u.name
         order by m.id desc
         <if test="offset != null and rows != null">
-            limit #{offset},#{rows}
+            limit #{rows} offset #{offset}
         </if>
     </select>
 
     <select id="getListWithBuyOrSaleCount" resultType="java.lang.Integer">
         select count(1) from (select m.id, di.material_extend_id
         from jsh_material m
-        left join jsh_depot_item di on di.material_id=m.id  and ifnull(m.delete_Flag,'0') !='1'
-        left join jsh_material_extend me on me.id=di.material_extend_id  and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_depot_head dh on di.header_id=dh.id  and ifnull(dh.delete_flag,'0') !='1'
+        left join jsh_depot_item di on di.material_id=m.id  and coalesce(m.delete_Flag,'0') !='1'
+        left join jsh_material_extend me on me.id=di.material_extend_id  and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_depot_head dh on di.header_id=dh.id  and coalesce(dh.delete_flag,'0') !='1'
         where 1=1
         <if test="categoryList.size()>0">
             and m.category_id in
@@ -515,9 +515,9 @@
         </if>
         <if test="materialParam != null and materialParam !=''">
             <bind name="bindKey" value="'%'+materialParam+'%'"/>
-            and (me.bar_code like #{bindKey} or m.name like #{bindKey} or m.mnemonic like #{bindKey} or m.standard like #{bindKey} or m.model like #{bindKey}
-            or m.color like #{bindKey} or m.mfrs like #{bindKey} or m.brand like #{bindKey} or m.other_field1 like #{bindKey}
-            or m.other_field2 like #{bindKey} or m.other_field3 like #{bindKey})
+            and (me.bar_code ILIKE #{bindKey} or m.name ILIKE #{bindKey} or m.mnemonic ILIKE #{bindKey} or m.standard ILIKE #{bindKey} or m.model ILIKE #{bindKey}
+            or m.color ILIKE #{bindKey} or m.mfrs ILIKE #{bindKey} or m.brand ILIKE #{bindKey} or m.other_field1 ILIKE #{bindKey}
+            or m.other_field2 ILIKE #{bindKey} or m.other_field3 ILIKE #{bindKey})
         </if>
         <if test="billType =='buy'">
             and (dh.sub_type = '采购' or dh.sub_type = '采购退货')
@@ -560,12 +560,12 @@
         <if test="forceFlag">
             and (dh.status = '1' or dh.status = '2' or dh.status = '3')
         </if>
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
         group by m.id, di.material_extend_id) cc
     </select>
 
     <select id="buyOrSaleNumber" resultType="java.math.BigDecimal">
-        select ifnull(sum(basic_number),0) as BasicNumber from jsh_depot_item di,jsh_depot_head dh
+        select coalesce(sum(basic_number),0) as BasicNumber from jsh_depot_item di,jsh_depot_head dh
         where di.header_id = dh.id
         and dh.type=#{type} and dh.sub_type=#{subType}
         and dh.oper_time &gt;= #{beginTime}
@@ -597,12 +597,12 @@
         <if test="forceFlag">
             and (dh.status = '1' or dh.status = '2' or dh.status = '3')
         </if>
-        and ifnull(dh.delete_flag,'0') !='1'
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
     </select>
 
     <select id="buyOrSalePrice" resultType="java.math.BigDecimal">
-        select ifnull(sum(all_price),0) as AllPrice from jsh_depot_item di,jsh_depot_head dh
+        select coalesce(sum(all_price),0) as AllPrice from jsh_depot_item di,jsh_depot_head dh
         where di.header_id = dh.id
         and dh.type=#{type} and dh.sub_type=#{subType}
         and dh.oper_time &gt;= #{beginTime}
@@ -636,17 +636,17 @@
         <if test="forceFlag">
             and (dh.status = '1' or dh.status = '2' or dh.status = '3')
         </if>
-        and ifnull(dh.delete_flag,'0') !='1'
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
     </select>
 
     <select id="buyOrSalePriceTotal" resultType="java.math.BigDecimal">
-        select ifnull(sum(di.all_price),0) as AllPrice
+        select coalesce(sum(di.all_price),0) as AllPrice
         from jsh_depot_item di
-        left join jsh_depot_head dh on dh.id=di.header_id and ifnull(dh.delete_flag,'0') !='1'
-        left join jsh_material_extend me on me.id=di.material_extend_id  and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_material m on m.id=di.material_id and ifnull(m.delete_Flag,'0') !='1'
-        where ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_head dh on dh.id=di.header_id and coalesce(dh.delete_flag,'0') !='1'
+        left join jsh_material_extend me on me.id=di.material_extend_id  and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_material m on m.id=di.material_id and coalesce(m.delete_Flag,'0') !='1'
+        where coalesce(di.delete_flag,'0') !='1'
         and dh.type=#{type} and dh.sub_type=#{subType}
         and dh.oper_time &gt;= #{beginTime}
         and dh.oper_time &lt;= #{endTime}
@@ -658,7 +658,7 @@
         </if>
         <if test="materialParam != null and materialParam !=''">
             <bind name="bindKey" value="'%'+materialParam+'%'"/>
-            and (me.bar_code like #{bindKey} or m.name like #{bindKey} or m.mnemonic like #{bindKey} or m.standard like #{bindKey} or m.model like #{bindKey})
+            and (me.bar_code ILIKE #{bindKey} or m.name ILIKE #{bindKey} or m.mnemonic ILIKE #{bindKey} or m.standard ILIKE #{bindKey} or m.model ILIKE #{bindKey})
         </if>
         <if test="creatorArray != null">
             and dh.creator in (
@@ -691,7 +691,7 @@
     <select id="inOrOutPriceList" resultType="com.jsh.erp.datasource.vo.InOutPriceVo">
         select distinct dh.id, dh.discount_last_money, dh.total_price, dh.type, dh.sub_type, dh.oper_time
         from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id = di.header_id and ifnull(di.delete_flag,'0') != '1'
+        left join jsh_depot_item di on dh.id = di.header_id and coalesce(di.delete_flag,'0') != '1'
         where di.id is not null
         and (dh.type='入库' or dh.type='出库')
         and dh.oper_time &gt;= #{beginTime}
@@ -706,11 +706,11 @@
             </foreach>
             )
         </if>
-        and ifnull(dh.delete_flag,'0') != '1'
+        and coalesce(dh.delete_flag,'0') != '1'
     </select>
 
     <select id="getSkuStockCheckSumByDepotList"  resultType="java.math.BigDecimal">
-        select ifnull(sum(di.basic_number),0) stockCheckSum from jsh_depot_head dh
+        select coalesce(sum(di.basic_number),0) stockCheckSum from jsh_depot_head dh
         left JOIN jsh_depot_item di on dh.id=di.header_id
         where 1=1
         <if test="meId != null">
@@ -732,12 +732,12 @@
         <if test="endTime != null">
             and dh.oper_time &lt;= #{endTime}
         </if>
-        and ifnull(dh.delete_flag,'0') !='1'
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
     </select>
 
     <select id="getStockCheckSumByDepotList"  resultType="java.math.BigDecimal">
-        select ifnull(sum(di.basic_number),0) stockCheckSum from jsh_depot_head dh
+        select coalesce(sum(di.basic_number),0) stockCheckSum from jsh_depot_head dh
         left JOIN jsh_depot_item di on dh.id=di.header_id
         where 1=1
         <if test="mId != null">
@@ -759,8 +759,8 @@
         <if test="endTime != null">
             and dh.oper_time &lt;= #{endTime}
         </if>
-        and ifnull(dh.delete_flag,'0') !='1'
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
     </select>
 
     <select id="getSkuStockByParamWithDepotList" resultMap="stockMap">
@@ -775,11 +775,11 @@
         sum(case when dh.sub_type='拆卸单' and di.material_type='组合件' <include refid="depotParam" /> then di.basic_number else 0 end) as disAssemOutTotal
         from
         jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where 1=1
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         and di.material_extend_id=#{meId}
-        and ifnull(di.sku,'') !=''
+        and coalesce(di.sku,'') !=''
         <if test="forceFlag">
             and (dh.status = '1' or dh.status = '2' or dh.status = '3')
         </if>
@@ -803,9 +803,9 @@
         sum(case when dh.sub_type='拆卸单' and di.material_type='组合件' <include refid="depotParam" /> then di.basic_number else 0 end) as disAssemOutTotal
         from
         jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where 1=1
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         and di.material_id=#{mId}
         <if test="forceFlag">
             and (dh.status = '1' or dh.status = '2' or dh.status = '3')
@@ -851,8 +851,8 @@
         <if test="enableSerialNumber != null">
            and mat.enable_serial_number = #{enableSerialNumber}
         </if>
-        and ifnull(dep.delete_flag,'0') !='1'
-        and ifnull(mat.delete_flag,'0') !='1'
+        and coalesce(dep.delete_flag,'0') !='1'
+        and coalesce(mat.delete_flag,'0') !='1'
     </select>
 
     <update id="batchDeleteDepotItemByDepotHeadIds">
@@ -888,7 +888,7 @@
             #{depotId}
         </foreach>
         )
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
     </select>
 
     <select id="getDepotItemListListByMaterialIds" resultMap="com.jsh.erp.datasource.mappers.DepotItemMapper.BaseResultMap">
@@ -901,7 +901,7 @@
             #{materialId}
         </foreach>
         )
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
     </select>
 
     <select id="findStockWarningCount" parameterType="com.jsh.erp.datasource.entities.DepotItemExample" resultMap="ResultStockWarningCount">
@@ -910,23 +910,23 @@
         m.unit MaterialUnit, u.basic_unit unit_name,mcs.current_number,
         mis.low_safe_stock, mis.high_safe_stock
         from jsh_material m
-        left join jsh_material_extend me on me.material_id=m.id and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_material_initial_stock mis on mis.material_id=m.id and ifnull(mis.delete_Flag,'0') !='1'
-        left join jsh_material_current_stock mcs on mcs.material_id=m.id and ifnull(mcs.delete_Flag,'0') !='1'
-        left join jsh_unit u on m.unit_id=u.id and ifnull(u.delete_Flag,'0') !='1'
-        left join jsh_depot d on d.id=mis.depot_id and ifnull(u.delete_flag,'0') !='1'
+        left join jsh_material_extend me on me.material_id=m.id and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_material_initial_stock mis on mis.material_id=m.id and coalesce(mis.delete_Flag,'0') !='1'
+        left join jsh_material_current_stock mcs on mcs.material_id=m.id and coalesce(mcs.delete_Flag,'0') !='1'
+        left join jsh_unit u on m.unit_id=u.id and coalesce(u.delete_Flag,'0') !='1'
+        left join jsh_depot d on d.id=mis.depot_id and coalesce(u.delete_flag,'0') !='1'
         where 1=1
-        and me.default_flag=1
-        and m.enabled=1
-        and ifnull(m.delete_flag,'0') !='1'
+        and me.default_flag = '1'
+        and m.enabled = TRUE
+        and coalesce(m.delete_flag,'0') !='1'
         and mis.depot_id=mcs.depot_id
-        and ((ifnull(mis.low_safe_stock,0)!=0 and mcs.current_number &lt; ifnull(mis.low_safe_stock,0))
-            or (ifnull(mis.high_safe_stock,0)!=0 and mcs.current_number > ifnull(mis.high_safe_stock,0)))
+        and ((coalesce(mis.low_safe_stock,0)!=0 and mcs.current_number &lt; coalesce(mis.low_safe_stock,0))
+            or (coalesce(mis.high_safe_stock,0)!=0 and mcs.current_number > coalesce(mis.high_safe_stock,0)))
         <if test="materialParam != null and materialParam !=''">
             <bind name="bindKey" value="'%'+materialParam+'%'"/>
-            and (me.bar_code like #{bindKey} or m.name like #{bindKey} or m.mnemonic like #{bindKey} or m.standard like #{bindKey} or m.model like #{bindKey}
-            or m.color like #{bindKey} or m.mfrs like #{bindKey} or m.brand like #{bindKey} or m.other_field1 like #{bindKey}
-            or m.other_field2 like #{bindKey} or m.other_field3 like #{bindKey})
+            and (me.bar_code ILIKE #{bindKey} or m.name ILIKE #{bindKey} or m.mnemonic ILIKE #{bindKey} or m.standard ILIKE #{bindKey} or m.model ILIKE #{bindKey}
+            or m.color ILIKE #{bindKey} or m.mfrs ILIKE #{bindKey} or m.brand ILIKE #{bindKey} or m.other_field1 ILIKE #{bindKey}
+            or m.other_field2 ILIKE #{bindKey} or m.other_field3 ILIKE #{bindKey})
         </if>
         <if test="depotList.size()>0">
             and mis.depot_id in
@@ -942,7 +942,7 @@
         </if>
         order by depotName asc
         <if test="offset != null and rows != null">
-            limit #{offset},#{rows}
+            limit #{rows} offset #{offset}
         </if>
     </select>
 
@@ -950,23 +950,23 @@
         select count(1) from
         (select m.id
         from jsh_material m
-        left join jsh_material_extend me on me.material_id=m.id and ifnull(me.delete_Flag,'0') !='1'
-        left join jsh_material_initial_stock mis on mis.material_id=m.id and ifnull(mis.delete_Flag,'0') !='1'
-        left join jsh_material_current_stock mcs on mcs.material_id=m.id and ifnull(mcs.delete_Flag,'0') !='1'
-        left join jsh_unit u on m.unit_id=u.id and ifnull(u.delete_Flag,'0') !='1'
-        left join jsh_depot d on d.id=mis.depot_id and ifnull(u.delete_flag,'0') !='1'
+        left join jsh_material_extend me on me.material_id=m.id and coalesce(me.delete_Flag,'0') !='1'
+        left join jsh_material_initial_stock mis on mis.material_id=m.id and coalesce(mis.delete_Flag,'0') !='1'
+        left join jsh_material_current_stock mcs on mcs.material_id=m.id and coalesce(mcs.delete_Flag,'0') !='1'
+        left join jsh_unit u on m.unit_id=u.id and coalesce(u.delete_Flag,'0') !='1'
+        left join jsh_depot d on d.id=mis.depot_id and coalesce(u.delete_flag,'0') !='1'
         where 1=1
-        and me.default_flag=1
-        and m.enabled=1
-        and ifnull(m.delete_flag,'0') !='1'
+        and me.default_flag = '1'
+        and m.enabled = TRUE
+        and coalesce(m.delete_flag,'0') !='1'
         and mis.depot_id=mcs.depot_id
-        and ((ifnull(mis.low_safe_stock,0)!=0 and mcs.current_number &lt; ifnull(mis.low_safe_stock,0))
-            or (ifnull(mis.high_safe_stock,0)!=0 and mcs.current_number > ifnull(mis.high_safe_stock,0)))
+        and ((coalesce(mis.low_safe_stock,0)!=0 and mcs.current_number &lt; coalesce(mis.low_safe_stock,0))
+            or (coalesce(mis.high_safe_stock,0)!=0 and mcs.current_number > coalesce(mis.high_safe_stock,0)))
         <if test="materialParam != null and materialParam !=''">
             <bind name="bindKey" value="'%'+materialParam+'%'"/>
-            and (me.bar_code like #{bindKey} or m.name like #{bindKey} or m.mnemonic like #{bindKey} or m.standard like #{bindKey} or m.model like #{bindKey}
-            or m.color like #{bindKey} or m.mfrs like #{bindKey} or m.brand like #{bindKey} or m.other_field1 like #{bindKey}
-            or m.other_field2 like #{bindKey} or m.other_field3 like #{bindKey})
+            and (me.bar_code ILIKE #{bindKey} or m.name ILIKE #{bindKey} or m.mnemonic ILIKE #{bindKey} or m.standard ILIKE #{bindKey} or m.model ILIKE #{bindKey}
+            or m.color ILIKE #{bindKey} or m.mfrs ILIKE #{bindKey} or m.brand ILIKE #{bindKey} or m.other_field1 ILIKE #{bindKey}
+            or m.other_field2 ILIKE #{bindKey} or m.other_field3 ILIKE #{bindKey})
         </if>
         <if test="depotList.size()>0">
             and mis.depot_id in
@@ -984,11 +984,11 @@
     </select>
 
     <select id="getFinishNumber" resultType="java.math.BigDecimal">
-        select ifnull(sum(di.basic_number),0) from jsh_depot_item di
-        left join jsh_depot_head dh on di.header_id=dh.id and ifnull(dh.delete_flag,'0') !='1'
+        select coalesce(sum(di.basic_number),0) from jsh_depot_item di
+        left join jsh_depot_head dh on di.header_id=dh.id and coalesce(dh.delete_flag,'0') !='1'
         where di.material_extend_id=#{meId}
         and di.link_id=#{linkId}
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
         <if test="noType == 'normal'">
             and dh.link_number=#{linkStr}
         </if>
@@ -1001,10 +1001,10 @@
     </select>
 
     <select id="getRealFinishNumber" resultType="java.math.BigDecimal">
-        select ifnull(sum(di.basic_number),0) from jsh_depot_item di
+        select coalesce(sum(di.basic_number),0) from jsh_depot_item di
         where di.material_extend_id=#{meId}
         and di.link_id=#{linkId}
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
         and di.header_id
         in
         (
@@ -1017,7 +1017,7 @@
         <if test="linkType == 'apply'">
             and dh.link_apply=#{linkStr}
         </if>
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         <if test="goToType != null and goToType !=''">
             and dh.sub_type=#{goToType}
         </if>
@@ -1032,12 +1032,12 @@
          di.basic_number*(case dh.type when '入库' then 1 when '出库' then -1 end) as basic_number
         from jsh_depot_head dh
         left join jsh_depot_item di on dh.id=di.header_id
-        left join jsh_material m on m.id=di.material_id and ifnull(m.delete_flag, '0') != '1'
-        left join jsh_material_extend me on me.material_id=m.id and ifnull(me.delete_flag,'0') !='1'
+        left join jsh_material m on m.id=di.material_id and coalesce(m.delete_flag, '0') != '1'
+        left join jsh_material_extend me on me.material_id=m.id and coalesce(me.delete_flag,'0') !='1'
         where me.bar_code= #{barCode}
         <if test="name != null">
             <bind name="bindName" value="'%'+name+'%'"/>
-            and di.batch_number like #{bindName}
+            and di.batch_number ILIKE #{bindName}
         </if>
         <if test="depotId != null">
             and di.depot_id= #{depotId}
@@ -1054,8 +1054,8 @@
         <if test="inOutManageFlag">
             and (dh.sub_type!='采购' and dh.sub_type!='采购退货' and dh.sub_type!='销售' and dh.sub_type!='销售退货')
         </if>
-        and m.enable_batch_number =1
-        and di.delete_flag!=1) tb
+        and m.enable_batch_number = '1'
+        and di.delete_flag != '1') tb
         group by id, bar_code, name, standard, model, unit_id,
         commodity_unit, batch_number, expiration_date
         having sum(basic_number)>0
@@ -1065,20 +1065,20 @@
     <select id="getCountByMaterialAndDepot" resultType="java.lang.Long">
         select count(1) from jsh_depot_item di
         where di.material_id=#{mId} and di.depot_id=#{depotId}
-        and ifnull(di.delete_flag,'0') !='1'
+        and coalesce(di.delete_flag,'0') !='1'
     </select>
 
     <select id="getLinkBillDetailMaterialSum" resultMap="materialSumMap">
         select di.material_extend_id, sum(di.oper_number) oper_number from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where dh.number=#{linkStr}
-          and ifnull(dh.delete_flag,'0') !='1'
+          and coalesce(dh.delete_flag,'0') !='1'
         group by di.material_extend_id
     </select>
 
     <select id="getBatchBillDetailMaterialSum" resultMap="materialSumMap">
         select di.material_extend_id, sum(di.oper_number) oper_number from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where dh.type=#{type}
         <if test="linkType == 'normal'">
             and dh.link_number=#{linkStr}
@@ -1086,25 +1086,25 @@
         <if test="linkType == 'apply'">
             and dh.link_apply=#{linkStr}
         </if>
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         group by di.material_extend_id
     </select>
 
     <select id="getCountByMaterialAndBatchNumber" resultType="java.lang.Long">
         select count(di.id) from
         jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where 1=1
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         and di.material_extend_id=#{meId}
         and di.batch_number=#{batchNumber}
     </select>
 
     <select id="getDepotItemByBatchNumber" resultType="com.jsh.erp.datasource.entities.DepotItem">
         select di.* from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where 1=1
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         and di.material_extend_id = #{materialExtendId}
         and di.batch_number = #{batchNumber}
         and dh.type = '入库'
@@ -1114,7 +1114,7 @@
         select m.id, m.name, m.standard, m.model, me.id meId,me.commodity_unit commodityUnit,
         me.purchase_decimal purchaseDecimal, me.wholesale_decimal wholesaleDecimal, me.bar_code mBarCode, me.sku
         from jsh_material m
-        left join jsh_material_extend me on m.id=me.material_id and ifnull(me.delete_Flag,'0') !='1'
+        left join jsh_material_extend me on m.id=me.material_id and coalesce(me.delete_Flag,'0') !='1'
         where 1=1
         <if test="barCodeList.size()>0">
             and me.bar_code in
@@ -1122,12 +1122,12 @@
                 #{item}
             </foreach>
         </if>
-        and ifnull(m.delete_flag,'0') !='1'
+        and coalesce(m.delete_flag,'0') !='1'
         order by m.id desc
     </select>
 
     <select id="getCurrentStockByParam" resultType="java.math.BigDecimal">
-        select sum(ifnull(current_number,0))
+        select sum(coalesce(current_number,0))
         from jsh_material_current_stock
         where 1=1
         <if test="depotId != null">
@@ -1136,18 +1136,18 @@
         <if test="mId != null">
             and material_id = #{mId}
         </if>
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
     </select>
 
     <select id="getLastUnitPriceByParam" resultType="java.math.BigDecimal">
         select di.unit_price from jsh_depot_head dh
-        left join jsh_depot_item di on dh.id=di.header_id and ifnull(di.delete_flag,'0') !='1'
+        left join jsh_depot_item di on dh.id=di.header_id and coalesce(di.delete_flag,'0') !='1'
         where dh.organ_id = #{organId}
         and di.material_extend_id = #{meId}
         and dh.type = #{type} and dh.sub_type = #{subType}
-        and ifnull(dh.delete_flag,'0') !='1'
+        and coalesce(dh.delete_flag,'0') !='1'
         order by dh.id desc, di.id desc
-        limit 0,1
+        limit 1
     </select>
 
 </mapper>

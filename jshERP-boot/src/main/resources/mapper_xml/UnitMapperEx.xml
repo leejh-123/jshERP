@@ -7,9 +7,9 @@
         where 1=1
         <if test="name != null">
             <bind name="bindName" value="'%'+name+'%'"/>
-            and name like #{bindName}
+            and name ILIKE #{bindName}
         </if>
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
         order by id desc
     </select>
 

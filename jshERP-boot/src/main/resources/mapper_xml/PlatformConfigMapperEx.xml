@@ -10,7 +10,7 @@
     and platform_key!='app_activation_code'
     <if test="platformKey != null and platformKey != ''">
       <bind name="bindKey" value="'%'+platformKey+'%'"/>
-      and platform_key like #{bindKey}
+      and platform_key ILIKE #{bindKey}
     </if>
   </select>
 

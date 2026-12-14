@@ -28,12 +28,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<select id="selectDictDataList" parameterType="com.jsh.erp.datasource.entities.SysDictData" resultMap="SysDictDataResult">
 	    <include refid="selectDictDataVo"/>
 		<where>
-			and ifnull(delete_flag,'0') !='1'
+			and coalesce(delete_flag,'0') !='1'
 		    <if test="dictType != null and dictType != ''">
 				AND dict_type = #{dictType}
 			</if>
 			<if test="dictLabel != null and dictLabel != ''">
-				AND dict_label like concat('%', #{dictLabel}, '%')
+				AND dict_label ILIKE concat('%', #{dictLabel}, '%')
 			</if>
 			<if test="status != null and status != ''">
 				AND status = #{status}
@@ -45,7 +45,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<select id="selectDictDataByType" parameterType="com.jsh.erp.datasource.entities.SysDictData" resultMap="SysDictDataResult">
 		<include refid="selectDictDataVo"/>
 		where status = '0' and dict_type = #{dictType}
-		and ifnull(delete_flag,'0') !='1'
+		and coalesce(delete_flag,'0') !='1'
 		order by dict_sort asc
 	</select>
 
@@ -53,17 +53,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		select dict_label from jsh_sys_dict_data
 		where dict_type = #{dictType}
    	    and dict_value = #{dictValue}
-		and ifnull(delete_flag,'0') !='1'
+		and coalesce(delete_flag,'0') !='1'
 	</select>
 
 	<select id="selectDictDataById" parameterType="Long" resultMap="SysDictDataResult">
 		<include refid="selectDictDataVo"/>
-		where dict_code = #{dictCode} and ifnull(delete_flag,'0') !='1'
+		where dict_code = #{dictCode} and coalesce(delete_flag,'0') !='1'
 	</select>
 
 	<select id="countDictDataByType" resultType="Integer">
 	    select count(1) from jsh_sys_dict_data
-		where dict_type=#{dictType} and ifnull(delete_flag,'0') !='1'
+		where dict_type=#{dictType} and coalesce(delete_flag,'0') !='1'
 	</select>
 
 	<delete id="deleteDictDataById" parameterType="Long">
@@ -90,7 +90,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="status != null">status = #{status},</if>
  			<if test="remark != null">remark = #{remark},</if>
  			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
- 			update_time = sysdate()
+ 			update_time = now()
  		</set>
  		where dict_code = #{dictCode}
 	</update>
@@ -123,7 +123,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="status != null">#{status},</if>
  			<if test="remark != null and remark != ''">#{remark},</if>
  			<if test="createBy != null and createBy != ''">#{createBy},</if>
- 			sysdate()
+ 			now()
  		)
 	</insert>
 
@@ -145,7 +145,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<foreach collection="idList" item="id" open="(" separator="," close=")">
 			#{id}
 		</foreach>
-		and ifnull(delete_flag,'0') !='1'
+		and coalesce(delete_flag,'0') !='1'
 	</select>
 
 </mapper>

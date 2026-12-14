@@ -12,16 +12,16 @@
     <select id="selectByConditionAccountHead" parameterType="com.jsh.erp.datasource.entities.AccountHeadExample" resultMap="ResultMapEx">
         select distinct ah.*, s.supplier OrganName, p.Name HandsPersonName, u.username userName, a.Name AccountName
         from jsh_account_head ah
-        left join jsh_account_item ai on ah.id=ai.header_id and ifnull(ai.delete_flag,'0') !='1'
-        left join jsh_depot_head dh on dh.id=ai.bill_id and ifnull(dh.delete_flag,'0') !='1'
-        left join jsh_supplier s on ah.organ_id=s.id and ifnull(s.delete_Flag,'0') !='1'
-        left join jsh_user u on ah.creator=u.id and ifnull(u.delete_flag,'0') !='1'
-        left join jsh_person p on ah.hands_person_id=p.id and ifnull(p.delete_Flag,'0') !='1'
-        left join jsh_account a on ah.account_id=a.id and ifnull(a.delete_Flag,'0') !='1'
+        left join jsh_account_item ai on ah.id=ai.header_id and coalesce(ai.delete_flag,'0') !='1'
+        left join jsh_depot_head dh on dh.id=ai.bill_id and coalesce(dh.delete_flag,'0') !='1'
+        left join jsh_supplier s on ah.organ_id=s.id and coalesce(s.delete_Flag,'0') !='1'
+        left join jsh_user u on ah.creator=u.id and coalesce(u.delete_flag,'0') !='1'
+        left join jsh_person p on ah.hands_person_id=p.id and coalesce(p.delete_Flag,'0') !='1'
+        left join jsh_account a on ah.account_id=a.id and coalesce(a.delete_Flag,'0') !='1'
         where 1=1
         <if test="billNo != null">
             <bind name="bindBillNo" value="'%'+billNo+'%'"/>
-            and ah.bill_no like #{bindBillNo}
+            and ah.bill_no ILIKE #{bindBillNo}
         </if>
         <if test="type != null">
             and ah.type=#{type}
@@ -56,7 +56,7 @@
         </if>
         <if test="remark != null and remark !=''">
             <bind name="bindRemark" value="'%'+remark+'%'"/>
-            and ah.remark like #{bindRemark}
+            and ah.remark ILIKE #{bindRemark}
         </if>
         <if test="number != null and number !=''">
             <if test="number == 'QiChu'">
@@ -64,27 +64,27 @@
             </if>
             <if test="number != 'QiChu'">
                 <bind name="bindNumber" value="'%'+number+'%'"/>
-                and dh.number like #{bindNumber}
+                and dh.number ILIKE #{bindNumber}
             </if>
         </if>
         <if test="inOutItemId != null">
             and ai.in_out_item_id=#{inOutItemId}
         </if>
-        and ifnull(ah.delete_flag,'0') !='1'
+        and coalesce(ah.delete_flag,'0') !='1'
         order by ah.id desc
     </select>
 
     <select id="getDetailByNumber" parameterType="com.jsh.erp.datasource.entities.AccountHeadExample" resultMap="ResultMapEx">
         select ah.*, s.supplier OrganName, p.Name HandsPersonName, a.Name AccountName
         from jsh_account_head ah
-        left join jsh_supplier s on ah.organ_id=s.id and ifnull(s.delete_Flag,'0') !='1'
-        left join jsh_person p on ah.hands_person_id=p.id and ifnull(p.delete_Flag,'0') !='1'
-        left join jsh_account a on ah.account_id=a.id and ifnull(a.delete_Flag,'0') !='1'
+        left join jsh_supplier s on ah.organ_id=s.id and coalesce(s.delete_Flag,'0') !='1'
+        left join jsh_person p on ah.hands_person_id=p.id and coalesce(p.delete_Flag,'0') !='1'
+        left join jsh_account a on ah.account_id=a.id and coalesce(a.delete_Flag,'0') !='1'
         where 1=1
         <if test="billNo != null">
             and ah.bill_no = #{billNo}
         </if>
-        and ifnull(ah.delete_flag,'0') !='1'
+        and coalesce(ah.delete_flag,'0') !='1'
     </select>
     <update id="batchDeleteAccountHeadByIds">
         update jsh_account_head
@@ -106,7 +106,7 @@
             #{accountId}
         </foreach>
         )
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
     </select>
     <select id="getAccountHeadListByOrganIds"  resultMap="com.jsh.erp.datasource.mappers.AccountHeadMapper.BaseResultMap">
         select
@@ -118,7 +118,7 @@
             #{organId}
         </foreach>
         )
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
     </select>
     <select id="getAccountHeadListByHandsPersonIds"  resultMap="com.jsh.erp.datasource.mappers.AccountHeadMapper.BaseResultMap">
         select
@@ -130,12 +130,12 @@
             #{handsPersonId}
         </foreach>
         )
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
     </select>
 
     <select id="getFinancialBillPriceByBillIdList" resultType="com.jsh.erp.datasource.entities.AccountItem">
         select ai.bill_id, sum(ai.each_amount) each_amount from jsh_account_head ah
-        left join jsh_account_item ai on ah.id=ai.header_id and ifnull(ai.delete_flag,'0') !='1'
+        left join jsh_account_item ai on ah.id=ai.header_id and coalesce(ai.delete_flag,'0') !='1'
         where 1=1
         <if test="idList.size()>0">
             and ai.bill_id in
@@ -143,21 +143,21 @@
                 #{item}
             </foreach>
         </if>
-        and ifnull(ah.delete_flag,'0') !='1'
+        and coalesce(ah.delete_flag,'0') !='1'
         group by ai.bill_id
     </select>
 
     <select id="getFinancialBillNoByBillId" resultType="com.jsh.erp.datasource.entities.AccountHead">
         select ah.bill_no from jsh_account_head ah
-        left join jsh_account_item ai on ah.id=ai.header_id and ifnull(ai.delete_flag,'0') !='1'
+        left join jsh_account_item ai on ah.id=ai.header_id and coalesce(ai.delete_flag,'0') !='1'
         where ai.bill_id=#{billId}
-        and ifnull(ah.delete_flag,'0') !='1'
+        and coalesce(ah.delete_flag,'0') !='1'
     </select>
 
     <select id="getFinancialAllPriceByOrganId" resultType="java.math.BigDecimal">
-        select ifnull(sum(ah.total_price),0) allPrice from jsh_account_head ah
+        select coalesce(sum(ah.total_price),0) allPrice from jsh_account_head ah
         where ah.organ_id=#{organId}
         and ah.type = '收预付款'
-        and ifnull(ah.delete_flag,'0') !='1'
+        and coalesce(ah.delete_flag,'0') !='1'
     </select>
 </mapper>

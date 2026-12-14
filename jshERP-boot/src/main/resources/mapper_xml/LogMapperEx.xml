@@ -14,15 +14,15 @@
         where 1=1
         <if test="operation != null">
             <bind name="bindOperation" value="'%'+operation+'%'"/>
-            and l.operation like #{bindOperation}
+            and l.operation ILIKE #{bindOperation}
         </if>
         <if test="userInfo != null">
             <bind name="bindUserInfo" value="'%'+userInfo+'%'"/>
-            and (u.username like #{bindUserInfo} or u.login_name like #{bindUserInfo})
+            and (u.username ILIKE #{bindUserInfo} or u.login_name ILIKE #{bindUserInfo})
         </if>
         <if test="clientIp != null">
             <bind name="bindClientIp" value="'%'+clientIp+'%'"/>
-            and l.client_ip like #{bindClientIp}
+            and l.client_ip ILIKE #{bindClientIp}
         </if>
         <if test="tenantLoginName != null">
             and t.login_name = #{tenantLoginName}
@@ -38,7 +38,7 @@
         </if>
         <if test="content != null">
             <bind name="bindContent" value="'%'+content+'%'"/>
-            and l.content like #{bindContent}
+            and l.content ILIKE #{bindContent}
         </if>
         order by l.create_time desc
     </select>

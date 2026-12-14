@@ -18,12 +18,13 @@ public class OrderUtils {
                 String column = ColumnPropertyUtil.propertyToColumn(splits[0]);
                 if (column.equals("audit_status")) {
                     // TODO: 2015/12/24 这么处理不好，得相伴办法调整
-                    return "IF(`audit_status`=3,-1,`audit_status`) " + splits[1];
+                    return "CASE WHEN audit_status=3 THEN -1 ELSE audit_status END " + splits[1];
                 } else if (column.equals("create_time") || column.equals("modify_time")) {
                     // TODO: 2015/12/24 这么处理不好，得相伴办法调整
                     return column + " " + splits[1];
                 } else {
-                    return "convert(" + column + " using gbk) " + splits[1];
+                    // PostgreSQL: 按 GBK 字节序排序，等价于 MySQL 的 convert(column using gbk)
+                    return "convert_to(" + column + ", 'GBK') " + splits[1];
                 }
             }
         }
@@ -34,7 +35,7 @@ public class OrderUtils {
         if (StringUtil.isNotEmpty(orders)) {
             String[] splits = orders.split(Constants.SPLIT);
             if (splits.length == 2) {
-                return "convert(" + tableName + "." + ColumnPropertyUtil.propertyToColumn(splits[0]) + " using gbk) " + splits[1];
+                return "convert_to(" + tableName + "." + ColumnPropertyUtil.propertyToColumn(splits[0]) + ", 'GBK') " + splits[1];
             }
         }
         return "";
@@ -57,7 +58,8 @@ public class OrderUtils {
                 if (ipPropertyName != null && ipPropertyName.length > 0) {
                     for (String ip : ipPropertyName) {
                         if (ip.equals(column)) {
-                            return "inet_aton(" + column + ") " + splits[1];
+                            // PostgreSQL 无 inet_aton；转为 inet 类型即可按 IP 数值排序
+                            return "CASE WHEN " + column + " ~ '^[0-9.]+$' THEN " + column + "::inet ELSE NULL END " + splits[1];
                         }
                     }
                 }

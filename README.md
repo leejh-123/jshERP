@@ -39,7 +39,7 @@
 # 开发环境
 建议开发者使用以下环境，可以避免版本带来的问题
 * IDE: IntelliJ IDEA 2025.1.4.1
-* DB: Mysql 8.0.24
+* DB: PostgreSQL 17
 * JDK: JDK 1.8
 * Node: Node 20.17.0
 * Maven: Maven 3.3.9
@@ -47,7 +47,7 @@
 * Nginx: 1.12.2 
 
 # 服务器环境
-* 数据库：Mysql8.0.24
+* 数据库：PostgreSQL 17
 * JAVA平台：JRE1.8
 * Redis库：redis6.2.1
 * Nginx代理：nginx1.12.2

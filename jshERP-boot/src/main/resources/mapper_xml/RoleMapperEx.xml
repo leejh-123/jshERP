@@ -7,14 +7,14 @@
         SELECT *
         FROM jsh_role
         WHERE 1=1
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
         <if test="name != null">
             <bind name="bindName" value="'%'+name+'%'"/>
-            and name like #{bindName}
+            and name ILIKE #{bindName}
         </if>
         <if test="description != null">
             <bind name="bindDescription" value="'%'+description+'%'"/>
-            and description like #{bindDescription}
+            and description ILIKE #{bindDescription}
         </if>
         order by sort asc, id desc
     </select>
@@ -32,7 +32,7 @@
     <select id="getRoleWithoutTenant" resultType="com.jsh.erp.datasource.entities.Role">
         select * from jsh_role
         where 1=1
-        and ifnull(delete_flag,'0') !='1'
+        and coalesce(delete_flag,'0') !='1'
         and id=#{roleId}
     </select>
 </mapper>

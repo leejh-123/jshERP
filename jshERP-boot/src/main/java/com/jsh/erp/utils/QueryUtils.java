@@ -115,7 +115,7 @@ public class QueryUtils {
 
                             builder.append("(");
 
-                            builder.append("`").append(key).append("`");
+                            builder.append(key);
 
                             builder.append(" IN ");
 
